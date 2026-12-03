@@ -1,0 +1,33 @@
+name: Проверка калькулятора
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: read
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '0.57.0'
+      - name: Проверить опубликованный сайт
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          export SITE_URL="${site%/}/?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          k6 run tests/exam-k6.js
+      - name: Показать таблицу результатов
+        if: always() && hashFiles('k6-report.md') != ''
+        run: cat k6-report.md >> "$GITHUB_STEP_SUMMARY"
