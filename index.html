@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор рендера</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf2f2; color: #173335; font: 1rem/1.5 "Inter", system-ui, sans-serif; }
+    main { max-width: 39rem; margin: clamp(1rem, 9vh, 6rem) auto; padding: 1rem; }
+    article { background: white; border: 1px solid #cbd9d8; border-radius: 1.4rem; overflow: hidden; }
+    header, form, footer { padding: clamp(1.25rem, 5vw, 2.5rem); }
+    header { background: #123d40; color: white; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.08; letter-spacing: -.04em; }
+    header p { margin: .8rem 0 0; color: #d3e6e5; }
+    label { display: block; font-weight: 650; margin-bottom: .35rem; }
+    input, button { font: inherit; width: 100%; padding: .8rem 1rem; border-radius: .55rem; }
+    input { border: 1px solid #819997; margin-bottom: 1.1rem; color: inherit; }
+    button { border: 0; font-weight: 700; background: #13675e; color: white; cursor: pointer; }
+    button:hover { background: #0c504a; }
+    :focus-visible { outline: 3px solid #e29b21; outline-offset: 3px; }
+    footer { border-top: 1px solid #cbd9d8; background: #f4faf8; }
+    output { display: block; font-size: 1.8rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main><article>
+    <header>
+      <h1>Калькулятор рендера</h1>
+      <p>Оцени, сколько займёт последовательный рендер всех кадров.</p>
+    </header>
+    <form id="calculator">
+      <label for="frames">Количество кадров</label>
+      <input id="frames" type="number" min="1" max="10000000" step="1" value="120" required>
+      <label for="frameTime">Время на один кадр, с</label>
+      <input id="frameTime" type="number" min="0.01" max="86400" step="0.01" value="2.5" required>
+      <button type="submit">Рассчитать время рендера</button>
+    </form>
+    <footer>
+      <label for="result">Общее время рендера</label>
+      <output id="result" aria-live="polite">—</output>
+    </footer>
+  </article></main>
+  <script>
+    const form = document.getElementById('calculator');
+    function calculate() {
+      const frames = document.getElementById('frames').valueAsNumber;
+      const frameTime = document.getElementById('frameTime').valueAsNumber;
+      const total = Math.round(frames * frameTime * 100);
+      const hours = Math.floor(total / 360000);
+      const minutes = Math.floor(total / 6000) % 60;
+      const seconds = ((total % 6000) / 100).toLocaleString('ru-RU');
+      document.getElementById('result').value = hours + ' ч ' + minutes + ' мин ' + seconds + ' с';
+    }
+    form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
+    form.addEventListener('input', () => { document.getElementById('result').value = '—'; });
+    calculate();
+  </script>
+</body>
+</html>
