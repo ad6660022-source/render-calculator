@@ -35,6 +35,7 @@ jobs:
           test "$code" -eq 1
           set -o pipefail
           node <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
+          const { stripVTControlCharacters } = require('node:util');
           const data = require('./demo.json');
           const failed = data.suites.flatMap(s => s.specs).filter(s => !s.ok);
           const numbers = failed.map(s => Number(s.title.match(/Чек (\d+)/)[1]));
@@ -46,7 +47,11 @@ jobs:
           for (const spec of failed) {
             const result = spec.tests[0].results[0];
             const expectedText = spec.title.startsWith('Чек 2') ? '10м 0с' : 'Долгий рендер';
-            if (result.status !== 'failed' || !result.error.message.includes(expectedText)) process.exit(1);
+            const actualText = spec.title.startsWith('Чек 2') ? '20м 0с' : 'Быстрый рендер';
+            const message = stripVTControlCharacters(result.error?.message || '');
+            if (result.status !== 'failed' || !message.includes(expectedText) || !message.includes(actualText)) {
+              throw new Error('Причина сбоя отличается от учебной ошибки: ' + message);
+            }
           }
           JS
       - name: Проверить исправный сайт в Chrome
