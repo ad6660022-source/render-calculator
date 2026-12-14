@@ -1,33 +1,46 @@
 name: Проверка калькулятора
+run-name: ${{ inputs.demo && 'Поймай баг · два дефекта в учебной копии' || 'Проверка калькулятора · GitHub Pages' }}
 on:
   workflow_dispatch:
+    inputs:
+      demo:
+        description: Проверить страницу с двумя ошибками
+        type: boolean
+        default: false
   workflow_run:
     workflows: ["pages-build-deployment"]
     types: [completed]
 
 permissions:
   contents: read
-  pages: read
 
 jobs:
   test:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - uses: grafana/setup-k6-action@v1
-        with:
-          k6-version: '0.57.0'
       - name: Проверить опубликованный сайт
+        id: k6
         env:
-          GH_TOKEN: ${{ github.token }}
+          DEMO: ${{ inputs.demo }}
         run: |
-          site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
-          export SITE_URL="${site%/}/?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          k6 run tests/exam-k6.js
+          site="https://ad6660022-source.github.io/render-calculator/"
+          if [ "$DEMO" = "true" ]; then site="${site}demo/k6/"; fi
+          export SITE_URL="${site}?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "Проверяем [страницу]($site)" >> "$GITHUB_STEP_SUMMARY"
+          k6 run --summary-export=k6-report.json tests/exam-k6.js
       - name: Показать таблицу результатов
-        if: always() && hashFiles('k6-report.md') != ''
-        run: cat k6-report.md >> "$GITHUB_STEP_SUMMARY"
+        if: always() && hashFiles('k6-report.json') != ''
+        env:
+          K6_OUTCOME: ${{ steps.k6.outcome }}
+        run: node report.cjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('k6-report.json') != ''
+        with:
+          name: k6-report
+          path: k6-report.json

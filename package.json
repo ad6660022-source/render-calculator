@@ -1,0 +1,11 @@
+{
+  "name": "pw-exam",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test tests/calc.spec.js --reporter=list"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
