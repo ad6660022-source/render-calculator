@@ -23,3 +23,13 @@
 3. В Summary каждого запуска видны статус, доля успешных проверок, время ответа и результат каждого условия. В Artifacts доступен архив k6-report с JSON. Порог прохождения требует 100% успешных проверок, ноль ошибок HTTP и p95 ниже 1500 мс.
 
 [Workflow](.github/workflows/k6.yml) автоматически запускается после успешной публикации GitHub Pages.
+
+## Результаты 14 декабря 2026 года
+
+| Работа | Результат | Подтверждение |
+| --- | --- | --- |
+| Экзамен k6 на сайте преподавателя | 6 из 6 | [Скрипт](exam/exam-k6.js) |
+| Playwright на учебной копии | 3 прошли, 2 упали | [Прогоны в Chrome](https://github.com/ad6660022-source/render-calculator/actions/workflows/playwright.yml) |
+| Playwright на основном сайте | 5 из 5 | [Прогоны в Chrome](https://github.com/ad6660022-source/render-calculator/actions/workflows/playwright.yml) |
+| Actions на учебной копии | FAILED · 150 из 250 (60%) | [Запуск с двумя дефектами](https://github.com/ad6660022-source/render-calculator/actions/runs/49253906436) |
+| Actions на основном сайте | PASSED · 250 из 250 (100%) | [Запуск после исправления](https://github.com/ad6660022-source/render-calculator/actions/runs/49254098597) |

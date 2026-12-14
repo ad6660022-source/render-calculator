@@ -1,0 +1,57 @@
+name: Playwright · калькулятор
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/playwright.yml'
+      - 'tests/calc.spec.js'
+      - 'playwright.config.mjs'
+      - 'package*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Проверить, что на учебной копии падают только тесты 2 и 3
+        env:
+          URL: https://ad6660022-source.github.io/render-calculator/demo/playwright/
+        run: |
+          set +e
+          npx playwright test tests/calc.spec.js --reporter=json > demo.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          set -o pipefail
+          node <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
+          const data = require('./demo.json');
+          const failed = data.suites.flatMap(s => s.specs).filter(s => !s.ok);
+          const numbers = failed.map(s => Number(s.title.match(/Чек (\d+)/)[1]));
+          const { expected, unexpected } = data.stats;
+          console.log('## Учебная копия');
+          console.log(expected + ' passed, ' + unexpected + ' failed');
+          for (const spec of failed) console.log('- ' + spec.title);
+          if (numbers.join(',') !== '2,3' || expected !== 3 || unexpected !== 2 || data.errors.length) process.exit(1);
+          for (const spec of failed) {
+            const result = spec.tests[0].results[0];
+            const expectedText = spec.title.startsWith('Чек 2') ? '10м 0с' : 'Долгий рендер';
+            if (result.status !== 'failed' || !result.error.message.includes(expectedText)) process.exit(1);
+          }
+          JS
+      - name: Проверить исправный сайт в Chrome
+        if: always()
+        run: |
+          echo "## Основной сайт" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          npm test | tee -a "$GITHUB_STEP_SUMMARY"
